@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IR / POLS Oyun Dosyası — Tabu &amp; Asmaca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;0,800;1,500&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202e;--ink-soft:#33415a;--paper:#efe7d4;--card:#faf6ea;
+    --classified:#a4231f;--classified-deep:#7a1814;--brass:#a07c3e;--green:#2f6b4f;--line:#cdbf9f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Inter",sans-serif;color:var(--ink);
+    background:radial-gradient(circle at 20% 10%,rgba(160,124,62,.10),transparent 40%),radial-gradient(circle at 85% 90%,rgba(164,35,31,.07),transparent 45%),var(--paper);
+    min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px;line-height:1.45;
+  }
+  .stage{width:100%;max-width:560px}
+  .eyebrow{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-soft)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:3px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 40px -22px rgba(22,32,46,.55);position:relative}
+  .panel::before{content:"";position:absolute;inset:6px;border:1px solid rgba(160,124,62,.30);border-radius:2px;pointer-events:none}
+
+  .setup{padding:36px 30px 32px;text-align:center}
+  .seal{width:62px;height:62px;margin:0 auto 18px;border-radius:50%;border:2px solid var(--brass);color:var(--brass);display:flex;align-items:center;justify-content:center;font-family:"Spectral",serif;font-weight:800;font-size:24px;position:relative}
+  .seal::after{content:"";position:absolute;inset:5px;border:1px dashed rgba(160,124,62,.55);border-radius:50%}
+  h1{font-family:"Spectral",serif;font-weight:800;font-size:30px;line-height:1.08;margin:4px 0 6px}
+  .sub{font-family:"Space Mono",monospace;font-size:12px;letter-spacing:.18em;color:var(--ink-soft);text-transform:uppercase;margin-bottom:24px}
+  .rule{height:1px;background:var(--line);margin:20px 2px}
+
+  .modepick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .modepick button{padding:16px 10px;border:1px solid var(--line);background:#fffdf8;border-radius:2px;cursor:pointer;text-align:left}
+  .modepick button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--paper);box-shadow:0 8px 18px -10px rgba(22,32,46,.6)}
+  .modepick .mp-t{font-family:"Spectral",serif;font-weight:800;font-size:18px;line-height:1.1}
+  .modepick .mp-d{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.08em;opacity:.7;margin-top:4px;text-transform:uppercase}
+  .modepick button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+  .field{text-align:left;margin-bottom:16px}
+  .field > label{display:block;font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+  .field input[type=text]{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:2px;background:#fffdf8;font-family:"Spectral",serif;font-size:17px;color:var(--ink)}
+  .field input:focus-visible{outline:2px solid var(--brass);outline-offset:1px;border-color:var(--brass)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;padding:9px 0;border:1px solid var(--line);background:#fffdf8;font-family:"Space Mono",monospace;font-size:13px;color:var(--ink-soft);cursor:pointer;border-radius:2px}
+  .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .seg button:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+
+  .start{margin-top:8px;width:100%;padding:15px;border:none;border-radius:2px;cursor:pointer;background:var(--ink);color:var(--paper);font-family:"Space Mono",monospace;font-size:14px;letter-spacing:.22em;text-transform:uppercase;transition:background .15s}
+  .start:hover{background:#0d1622}
+  .start:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:16px}
+
+  .hud{display:flex;align-items:stretch;gap:10px;margin-bottom:14px}
+  .team{flex:1;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:9px 12px;text-align:center;opacity:.5;transition:opacity .2s,border-color .2s}
+  .team.active{opacity:1;border-color:var(--ink);box-shadow:0 6px 16px -10px rgba(22,32,46,.5)}
+  .team .tname{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .team .tscore{font-family:"Spectral",serif;font-weight:800;font-size:30px;line-height:1}
+  .clock{width:96px;background:var(--ink);color:var(--paper);border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .clock .ttime{font-family:"Space Mono",monospace;font-weight:700;font-size:26px}
+  .clock .tlabel{font-family:"Space Mono",monospace;font-size:9px;letter-spacing:.2em;opacity:.7;text-transform:uppercase}
+  .clock.warn{background:var(--classified)}
+
+  .brief{padding:22px 22px 24px;display:flex;flex-direction:column}
+  .brief.tabu{min-height:320px}
+  .brief-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .case{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.14em;color:var(--ink-soft)}
+  .stamp{font-family:"Space Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--classified);border:1.5px solid var(--classified);padding:2px 7px;border-radius:2px;transform:rotate(2.5deg)}
+
+  .term-wrap{padding:30px 4px 22px;text-align:center}
+  .term{font-family:"Spectral",serif;font-weight:800;font-size:clamp(28px,7.5vw,42px);line-height:1.06}
+
+  .forbidden{margin-top:auto}
+  .flabel{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--classified);display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .flabel.neutral{color:var(--ink-soft)}
+  .flabel::after{content:"";flex:1;height:1px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px);opacity:.5}
+  .flist{list-style:none;display:flex;flex-direction:column;gap:4px}
+  .flist li{font-family:"Spectral",serif;font-weight:600;font-size:18px;color:var(--classified-deep);background:rgba(164,35,31,.06);padding:5px 11px;border-left:3px solid var(--classified);border-radius:1px}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+  .act{padding:15px 6px;border:1px solid var(--line);border-radius:3px;cursor:pointer;background:var(--card);font-family:"Space Mono",monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .08s,background .15s}
+  .act small{font-size:10px;opacity:.6}
+  .act:active{transform:translateY(1px)}
+  .act:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .act.correct{border-color:var(--green);color:var(--green)}
+  .act.correct:hover{background:rgba(47,107,79,.08)}
+  .act.pass{color:var(--ink-soft)}
+  .act.pass:hover{background:rgba(22,32,46,.05)}
+  .act.taboo{border-color:var(--classified);color:var(--classified)}
+  .act.taboo:hover{background:rgba(164,35,31,.07)}
+
+  /* ASMACA */
+  .a-hud{display:flex;gap:10px;margin-bottom:14px}
+  .breach{flex:1;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:8px 12px;display:flex;align-items:center;gap:10px}
+  .breach .bl{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+  .pips{display:flex;gap:5px}
+  .pip{width:14px;height:14px;border:1.5px solid var(--line);border-radius:2px}
+  .pip.hit{background:var(--classified);border-color:var(--classified)}
+  .solved-tag{background:var(--ink);color:var(--paper);border-radius:3px;padding:8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:86px}
+  .solved-tag b{font-family:"Spectral",serif;font-weight:800;font-size:24px;line-height:1}
+  .solved-tag span{font-family:"Space Mono",monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
+
+  .cluebox{padding:18px 6px 6px}
+  .cluetext{font-family:"Spectral",serif;font-size:18px;line-height:1.42;color:var(--ink)}
+
+  .blanks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px;padding:22px 4px 22px}
+  .word{display:flex;gap:5px}
+  .slot{font-family:"Spectral",serif;font-weight:800;font-size:clamp(20px,6.5vw,32px);min-width:.62em;text-align:center;border-bottom:3px solid var(--ink-soft);line-height:1.25;color:var(--ink)}
+  .slot.fixed{border-bottom:none}
+  .slot.miss{border-bottom-color:var(--classified)}
+  .blanks.win .slot{color:var(--green);border-bottom-color:var(--green)}
+  .blanks.lose .slot{color:var(--classified);border-bottom-color:var(--classified)}
+
+  .redacted li{position:relative;color:transparent;user-select:none}
+  .redacted li.shown{color:var(--classified-deep)}
+  .redacted li:not(.shown)::after{content:"";position:absolute;left:11px;right:11px;top:50%;height:14px;transform:translateY(-50%);background:var(--ink);border-radius:1px}
+
+  .keyboard{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:14px}
+  .key{padding:11px 0;border:1px solid var(--line);background:var(--card);border-radius:2px;cursor:pointer;font-family:"Space Mono",monospace;font-weight:700;font-size:15px;color:var(--ink);text-transform:uppercase;transition:transform .06s}
+  .key:active{transform:translateY(1px)}
+  .key:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+  .key.good{background:var(--green);border-color:var(--green);color:#fff;cursor:default}
+  .key.bad{background:var(--classified);border-color:var(--classified);color:#fff;cursor:default;opacity:.85}
+  .key:disabled{cursor:default}
+
+  .a-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .ghost{padding:13px;border:1px solid var(--line);background:var(--card);border-radius:2px;cursor:pointer;font-family:"Space Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .ghost:hover{background:rgba(22,32,46,.05)}
+  .ghost:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+  .resultline{text-align:center;font-family:"Space Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-top:12px;min-height:16px}
+  .resultline.ok{color:var(--green)}
+  .resultline.no{color:var(--classified)}
+
+  .overlay{position:fixed;inset:0;background:rgba(22,32,46,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
+  .overlay .panel{width:100%;max-width:420px;padding:34px 28px;text-align:center}
+  .overlay h2{font-family:"Spectral",serif;font-weight:800;font-size:26px;margin-bottom:4px}
+  .overlay .ov-sub{font-family:"Space Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:20px}
+  .ov-stats{display:flex;justify-content:center;gap:26px;margin:14px 0 22px}
+  .ov-stat{font-family:"Space Mono",monospace;font-size:12px;color:var(--ink-soft)}
+  .ov-stat b{display:block;font-family:"Spectral",serif;font-size:30px;color:var(--ink);font-weight:800}
+  .ov-stat.neg b{color:var(--classified)}
+
+  .hidden{display:none !important}
+  @media (max-width:430px){
+    .setup{padding:30px 20px}
+    .brief{padding:18px}
+    .keyboard{grid-template-columns:repeat(7,1fr)}
+    .key{font-size:14px;padding:10px 0}
+    .cluetext{font-size:17px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- SETUP -->
+  <section id="setup" class="panel setup">
+    <div class="seal">IR</div>
+    <div class="eyebrow">Uluslararası İlişkiler Bürosu</div>
+    <h1>Oyun Dosyası</h1>
+    <p class="sub">IR &amp; POLS Saha Sürümü</p>
+
+    <div class="field">
+      <label>Oyun dili</label>
+      <div class="seg" id="langSeg">
+        <button data-lang="tr" aria-pressed="true">Türkçe</button>
+        <button data-lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+
+    <div class="modepick" id="modePick">
+      <button data-mode="tabu" aria-pressed="true">
+        <span class="mp-t">Tabu</span><span class="mp-d">İki takım · anlat</span>
+      </button>
+      <button data-mode="asmaca" aria-pressed="false">
+        <span class="mp-t">Deşifre</span><span class="mp-d">Tek kişi · çöz</span>
+      </button>
+    </div>
+
+    <div id="tabuFields">
+      <div class="two">
+        <div class="field"><label for="t1">Takım 1</label><input type="text" id="t1" value="Realistler" maxlength="18"></div>
+        <div class="field"><label for="t2">Takım 2</label><input type="text" id="t2" value="Liberaller" maxlength="18"></div>
+      </div>
+      <div class="field"><label>Tur süresi</label>
+        <div class="seg" id="timeSeg">
+          <button data-time="45">45 sn</button>
+          <button data-time="60" aria-pressed="true">60 sn</button>
+          <button data-time="90">90 sn</button>
+        </div>
+      </div>
+      <div class="field"><label>Hedef puan</label>
+        <div class="seg" id="goalSeg">
+          <button data-goal="10">10</button>
+          <button data-goal="15" aria-pressed="true">15</button>
+          <button data-goal="20">20</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rule"></div>
+    <button class="start" id="startBtn">Brifingi Başlat</button>
+    <p class="hint" id="setupHint"></p>
+  </section>
+
+  <!-- TABU -->
+  <section id="game" class="hidden">
+    <div class="hud">
+      <div class="team" id="teamA"><div class="tname" id="nameA">Takım 1</div><div class="tscore" id="scoreA">0</div></div>
+      <div class="clock" id="clock"><div class="ttime" id="time">1:00</div><div class="tlabel">süre</div></div>
+      <div class="team" id="teamB"><div class="tname" id="nameB">Takım 2</div><div class="tscore" id="scoreB">0</div></div>
+    </div>
+    <div class="panel brief tabu">
+      <div class="brief-top"><span class="case" id="caseNo">DOSYA NO. 0001</span><span class="stamp">GİZLİ</span></div>
+      <div class="term-wrap"><div class="term" id="term">—</div></div>
+      <div class="forbidden"><div class="flabel" id="forbLabel">Yasaklı Terimler</div><ul class="flist" id="flist"></ul></div>
+    </div>
+    <div class="actions">
+      <button class="act taboo" id="tabooBtn">Tabu<small>−1</small></button>
+      <button class="act pass" id="passBtn">Pas<small>geç</small></button>
+      <button class="act correct" id="correctBtn">Doğru<small>+1</small></button>
+    </div>
+  </section>
+
+  <!-- ASMACA -->
+  <section id="solo" class="hidden">
+    <div class="a-hud">
+      <div class="breach"><span class="bl">İhlal</span><div class="pips" id="pips"></div></div>
+      <div class="solved-tag"><b id="solvedN">0</b><span>çözülen</span></div>
+    </div>
+    <div class="panel brief">
+      <div class="brief-top"><span class="case" id="sCaseNo">DOSYA NO. 0001</span><span class="stamp">GİZLİ</span></div>
+      <div class="cluebox"><div class="flabel neutral" style="color:var(--brass)" id="defLabel">Tanım</div><div class="cluetext" id="sDef"></div></div>
+      <div class="blanks" id="blanks"></div>
+      <div class="forbidden"><div class="flabel neutral" id="hintLabel">İlişkili Terimler · her ihlalde biri açılır</div><ul class="flist redacted" id="hints"></ul></div>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+    <div class="resultline" id="resultline"></div>
+    <div class="a-foot">
+      <button class="ghost" id="skipBtn">Bu Dosyayı Geç</button>
+      <button class="ghost" id="quitBtn">Bitir</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="roundOverlay" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Tur Raporu</div>
+    <h2 id="roundTeam">Takım 1</h2>
+    <p class="ov-sub">süre doldu</p>
+    <div class="ov-stats">
+      <div class="ov-stat"><b id="rCorrect">0</b>doğru</div>
+      <div class="ov-stat neg"><b id="rTaboo">0</b>tabu</div>
+      <div class="ov-stat"><b id="rPass">0</b>pas</div>
+    </div>
+    <button class="start" id="nextBtn">Sırayı Devret</button>
+  </div>
+</div>
+
+<div id="winOverlay" class="overlay hidden">
+  <div class="panel">
+    <div class="seal" style="margin-bottom:14px">★</div>
+    <div class="eyebrow">Dosya Kapandı</div>
+    <h2 id="winTeam">Takım 1</h2>
+    <p class="ov-sub" id="winScore">15 — 9</p>
+    <button class="start" id="againBtn">Yeni Oyun</button>
+  </div>
+</div>
+
+<script>
+/* term, tr, defEn, defTr, forbEn, forbTr */
+const DECK = [
+ {en:"Sovereignty",tr:"Egemenlik",
+  defEn:"The supreme authority of a state to rule its own territory and people without outside interference.",
+  defTr:"Bir devletin kendi toprakları ve halkı üzerinde dış müdahale olmadan hüküm sürme yetkisi, en üstün otoritesi.",
+  forbEn:["state","power","territory","authority","independence"],forbTr:["devlet","güç","toprak","otorite","bağımsızlık"]},
+ {en:"Anarchy",tr:"Anarşi",
+  defEn:"The absence of any central authority above states, meaning no world government enforces the rules.",
+  defTr:"Devletlerin üzerinde merkezi bir otoritenin bulunmaması, yani kuralları dayatan bir dünya hükümetinin olmaması.",
+  forbEn:["order","system","Waltz","hierarchy","structure"],forbTr:["düzen","sistem","Waltz","hiyerarşi","yapı"]},
+ {en:"Balance of Power",tr:"Güç Dengesi",
+  defEn:"A situation where states form alliances so that no single actor grows strong enough to dominate the rest.",
+  defTr:"Devletlerin ittifaklar kurarak hiçbir aktörün diğerlerine egemen olacak kadar güçlenmesini engellediği durum.",
+  forbEn:["equilibrium","alliance","threat","states","distribution"],forbTr:["denge","ittifak","tehdit","devletler","dağılım"]},
+ {en:"Hegemony",tr:"Hegemonya",
+  defEn:"The leadership or dominance of one state over others, blending material strength with the power to set the rules.",
+  defTr:"Bir devletin diğerleri üzerindeki önderliği ya da baskınlığı; maddi gücü kural koyma kapasitesiyle birleştirir.",
+  forbEn:["dominance","leader","Gramsci","power","superpower"],forbTr:["baskınlık","lider","Gramsci","güç","süper güç"]},
+ {en:"Deterrence",tr:"Caydırıcılık",
+  defEn:"Preventing an enemy from attacking by convincing them the cost of retaliation would outweigh any gain.",
+  defTr:"Düşmanı, misillemenin bedelinin kazancından ağır olacağına ikna ederek saldırıdan vazgeçirme.",
+  forbEn:["nuclear","threat","retaliation","Cold War","prevent"],forbTr:["nükleer","tehdit","misilleme","Soğuk Savaş","önleme"]},
+ {en:"Soft Power",tr:"Yumuşak Güç",
+  defEn:"Getting what you want through attraction and persuasion, using culture and values rather than force or money.",
+  defTr:"İstediğini zorlama ya da para yerine kültür ve değerler yoluyla çekim ve ikna ile elde etme.",
+  forbEn:["Nye","culture","attraction","coercion","influence"],forbTr:["Nye","kültür","çekim","zorlama","etki"]},
+ {en:"Realism",tr:"Realizm",
+  defEn:"A theory holding that states are self-interested actors competing for power and survival in a world without a higher authority.",
+  defTr:"Devletleri, üstün bir otoritenin olmadığı dünyada güç ve hayatta kalma için yarışan çıkarcı aktörler gören kuram.",
+  forbEn:["power","Morgenthau","state","anarchy","interest"],forbTr:["güç","Morgenthau","devlet","anarşi","çıkar"]},
+ {en:"Liberalism",tr:"Liberalizm",
+  defEn:"A theory stressing that cooperation, trade and institutions can soften conflict and produce mutual gains among states.",
+  defTr:"İşbirliği, ticaret ve kurumların devletler arası çatışmayı yumuşatıp karşılıklı kazanç üretebileceğini vurgulayan kuram.",
+  forbEn:["cooperation","institutions","trade","democracy","Kant"],forbTr:["işbirliği","kurumlar","ticaret","demokrasi","Kant"]},
+ {en:"Constructivism",tr:"İnşacılık",
+  defEn:"A theory arguing that ideas, identities and shared norms shape behaviour, so interests are socially built rather than fixed.",
+  defTr:"Fikirler, kimlikler ve ortak normların davranışı şekillendirdiğini, çıkarların sabit değil toplumsal inşa olduğunu savunan kuram.",
+  forbEn:["Wendt","ideas","identity","norms","social"],forbTr:["Wendt","fikirler","kimlik","normlar","toplumsal"]},
+ {en:"Security Dilemma",tr:"Güvenlik İkilemi",
+  defEn:"When one state's moves to defend itself make others feel threatened, pushing everyone to arm and raising tension for all.",
+  defTr:"Bir devletin savunma adımlarının başkalarını tehdit altında hissettirmesi, herkesi silahlanmaya itip gerilimi artırması.",
+  forbEn:["Herz","arms","threat","defensive","spiral"],forbTr:["Herz","silah","tehdit","savunma","sarmal"]},
+ {en:"Diplomacy",tr:"Diplomasi",
+  defEn:"Managing relations between states through dialogue, negotiation and representation rather than force.",
+  defTr:"Devletler arası ilişkilerin güç yerine diyalog, müzakere ve temsil yoluyla yürütülmesi.",
+  forbEn:["negotiation","ambassador","talks","foreign","embassy"],forbTr:["müzakere","büyükelçi","görüşme","dış","elçilik"]},
+ {en:"Multilateralism",tr:"Çok Taraflılık",
+  defEn:"Solving problems through three or more states acting together, usually within shared rules or institutions.",
+  defTr:"Sorunların üç ya da daha fazla devletin ortak kurallar veya kurumlar içinde birlikte hareketiyle çözülmesi.",
+  forbEn:["UN","cooperation","states","institutions","treaty"],forbTr:["BM","işbirliği","devletler","kurumlar","antlaşma"]},
+ {en:"Nationalism",tr:"Milliyetçilik",
+  defEn:"A belief that ties political loyalty to a nation, often holding that each people deserves its own state.",
+  defTr:"Siyasi sadakati bir ulusa bağlayan, çoğu zaman her halkın kendi devletini hak ettiğini savunan inanç.",
+  forbEn:["identity","nation","patriotism","state","people"],forbTr:["kimlik","ulus","vatanseverlik","devlet","halk"]},
+ {en:"Globalization",tr:"Küreselleşme",
+  defEn:"The deepening flow of goods, money, people and ideas across borders that ties distant societies closely together.",
+  defTr:"Mal, para, insan ve fikrin sınır ötesi akışının derinleşerek uzak toplumları birbirine sıkıca bağlaması.",
+  forbEn:["world","interconnection","trade","economy","integration"],forbTr:["dünya","bağlantı","ticaret","ekonomi","bütünleşme"]},
+ {en:"United Nations",tr:"Birleşmiş Milletler",
+  defEn:"The global body founded in 1945 to keep peace, with a council of major powers that can authorise action.",
+  defTr:"1945'te barışı korumak için kurulan, büyük güçlerden oluşan ve eylem yetkisi verebilen konseye sahip küresel örgüt.",
+  forbEn:["Security Council","New York","peace","members","international"],forbTr:["Güvenlik Konseyi","New York","barış","üyeler","uluslararası"]},
+ {en:"NATO",tr:"NATO",
+  defEn:"A Western defence pact founded in 1949 where an attack on one member counts as an attack on all.",
+  defTr:"1949'da kurulan, bir üyeye saldırının tüm üyelere saldırı sayıldığı Batı savunma paktı.",
+  forbEn:["alliance","military","Article 5","defense","Western"],forbTr:["ittifak","askeri","5. Madde","savunma","Batı"]},
+ {en:"European Union",tr:"Avrupa Birliği",
+  defEn:"A bloc of European states sharing a single market, many common laws and for most a common currency.",
+  defTr:"Ortak pazarı, pek çok ortak yasayı ve çoğu için ortak para birimini paylaşan Avrupa devletleri bloku.",
+  forbEn:["Brussels","member","euro","integration","Europe"],forbTr:["Brüksel","üye","euro","bütünleşme","Avrupa"]},
+ {en:"Cold War",tr:"Soğuk Savaş",
+  defEn:"The rivalry that split the world into two camps after 1945, waged through arms races, proxies and ideology instead of open battle.",
+  defTr:"1945 sonrası dünyayı iki kampa bölen, ana güçler açık savaşa girmeden silahlanma, vekil çatışma ve ideoloji üzerinden yürüyen rekabet.",
+  forbEn:["USSR","USA","nuclear","ideology","Berlin"],forbTr:["SSCB","ABD","nükleer","ideoloji","Berlin"]},
+ {en:"Containment",tr:"Çevreleme",
+  defEn:"A Cold War strategy aimed at stopping the spread of a rival ideology without going to direct war.",
+  defTr:"Doğrudan savaşa girmeden rakip bir ideolojinin yayılmasını durdurmayı amaçlayan Soğuk Savaş stratejisi.",
+  forbEn:["Kennan","Soviet","communism","policy","spread"],forbTr:["Kennan","Sovyet","komünizm","politika","yayılma"]},
+ {en:"Bipolarity",tr:"İki Kutupluluk",
+  defEn:"A system where power concentrates around two dominant states and most others line up behind one of them.",
+  defTr:"Gücün iki baskın devlet etrafında toplandığı ve çoğu devletin bunlardan birinin yanında saf tuttuğu sistem.",
+  forbEn:["two","superpowers","Cold War","USA","USSR"],forbTr:["iki","süper güçler","Soğuk Savaş","ABD","SSCB"]},
+ {en:"Failed State",tr:"Başarısız Devlet",
+  defEn:"A country whose government can no longer keep order, deliver services or control its own territory.",
+  defTr:"Hükümeti artık düzeni sağlayamayan, hizmet veremeyen ya da kendi topraklarını denetleyemeyen ülke.",
+  forbEn:["government","collapse","authority","Somalia","control"],forbTr:["hükümet","çöküş","otorite","Somali","kontrol"]},
+ {en:"Human Rights",tr:"İnsan Hakları",
+  defEn:"Basic freedoms and protections said to belong to every person simply because they are human.",
+  defTr:"Sırf insan oldukları için her bireye ait olduğu söylenen temel özgürlükler ve korumalar.",
+  forbEn:["universal","dignity","freedom","declaration","violation"],forbTr:["evrensel","onur","özgürlük","bildirge","ihlal"]},
+ {en:"Soft Balancing",tr:"Yumuşak Dengeleme",
+  defEn:"Restraining a dominant power not by arms but through institutions, diplomacy and coalitions that tie its hands.",
+  defTr:"Baskın bir gücü silahla değil, elini bağlayan kurumlar, diplomasi ve koalisyonlarla sınırlama.",
+  forbEn:["institutions","hegemon","indirect","coalition","constrain"],forbTr:["kurumlar","hegemon","dolaylı","koalisyon","sınırlama"]},
+ {en:"Realpolitik",tr:"Realpolitik",
+  defEn:"Conducting policy on cold calculation of interest and power rather than on ideals or morality.",
+  defTr:"Politikanın ideal ya da ahlak yerine soğuk çıkar ve güç hesabına göre yürütülmesi.",
+  forbEn:["pragmatic","power","Bismarck","ideology","interest"],forbTr:["pragmatik","güç","Bismarck","ideoloji","çıkar"]},
+ {en:"Democratic Peace",tr:"Demokratik Barış",
+  defEn:"The claim that established democracies rarely if ever go to war against one another.",
+  defTr:"Yerleşik demokrasilerin birbirleriyle neredeyse hiç savaşa girmediği iddiası.",
+  forbEn:["democracies","war","Kant","liberal","fight"],forbTr:["demokrasiler","savaş","Kant","liberal","çatışma"]},
+ {en:"Collective Security",tr:"Kolektif Güvenlik",
+  defEn:"An arrangement where all members agree to respond together against any one of them that commits aggression.",
+  defTr:"Tüm üyelerin, içlerinden saldırganlık yapan birine karşı birlikte karşılık vermeyi kabul ettiği düzen.",
+  forbEn:["League","all","aggression","members","alliance"],forbTr:["Cemiyet","hepsi","saldırganlık","üyeler","ittifak"]},
+ {en:"Brexit",tr:"Brexit",
+  defEn:"The 2016 referendum decision and process by which one large island state left the European bloc.",
+  defTr:"Büyük bir ada devletinin Avrupa blokundan ayrılmasına yol açan 2016 referandum kararı ve süreci.",
+  forbEn:["UK","EU","referendum","leave","Britain"],forbTr:["İngiltere","AB","referandum","ayrılma","Britanya"]},
+ {en:"Sanctions",tr:"Yaptırımlar",
+  defEn:"Economic penalties such as trade bans or asset freezes used to pressure a government into changing its conduct.",
+  defTr:"Bir hükümeti davranışını değiştirmeye zorlamak için kullanılan ticaret yasağı ya da varlık dondurma gibi ekonomik cezalar.",
+  forbEn:["economic","punish","trade","embargo","pressure"],forbTr:["ekonomik","cezalandırma","ticaret","ambargo","baskı"]},
+ {en:"Proxy War",tr:"Vekalet Savaşı",
+  defEn:"A conflict where big powers avoid fighting directly and instead back opposing local forces.",
+  defTr:"Büyük güçlerin doğrudan çarpışmaktan kaçınıp karşıt yerel güçleri desteklediği çatışma.",
+  forbEn:["indirect","third","support","superpowers","conflict"],forbTr:["dolaylı","üçüncü","destek","süper güçler","çatışma"]},
+ {en:"Terrorism",tr:"Terörizm",
+  defEn:"The use of violence against civilians to spread fear and force a political change.",
+  defTr:"Korku yaymak ve siyasi bir değişikliği dayatmak için sivillere yönelik şiddet kullanımı.",
+  forbEn:["violence","fear","political","attack","civilians"],forbTr:["şiddet","korku","siyasi","saldırı","siviller"]},
+ {en:"Populism",tr:"Popülizm",
+  defEn:"A style of politics that pits a pure people against a corrupt elite and claims to speak for the real majority.",
+  defTr:"Saf bir halkı yozlaşmış bir seçkine karşı koyan ve gerçek çoğunluk adına konuştuğunu öne süren siyaset tarzı.",
+  forbEn:["people","elite","leader","masses","anti"],forbTr:["halk","seçkin","lider","kitleler","karşıtlık"]},
+ {en:"Authoritarianism",tr:"Otoriterlik",
+  defEn:"A system that concentrates power in few hands and limits political freedoms and open competition.",
+  defTr:"Gücü az sayıda elde toplayan, siyasi özgürlükleri ve açık rekabeti kısıtlayan sistem.",
+  forbEn:["dictator","power","regime","freedom","control"],forbTr:["diktatör","güç","rejim","özgürlük","kontrol"]},
+ {en:"Democracy",tr:"Demokrasi",
+  defEn:"A system where rulers are chosen by the people through regular and free elections.",
+  defTr:"Yönetenlerin halk tarafından düzenli ve özgür seçimlerle belirlendiği sistem.",
+  forbEn:["vote","people","election","government","freedom"],forbTr:["oy","halk","seçim","hükümet","özgürlük"]},
+ {en:"Federalism",tr:"Federalizm",
+  defEn:"A way of organising a state that splits authority between a central government and regional units.",
+  defTr:"Bir devleti, yetkiyi merkezi yönetim ile bölgesel birimler arasında paylaştırarak örgütleme biçimi.",
+  forbEn:["states","central","government","power","division"],forbTr:["eyaletler","merkezi","hükümet","güç","bölüşüm"]},
+ {en:"Separation of Powers",tr:"Kuvvetler Ayrılığı",
+  defEn:"Dividing government into branches that make, apply and judge laws so that none can dominate.",
+  defTr:"Yönetimi, hiçbiri baskın olmasın diye yasa yapan, uygulayan ve yargılayan erklere bölme.",
+  forbEn:["branches","executive","legislative","judicial","Montesquieu"],forbTr:["erkler","yürütme","yasama","yargı","Montesquieu"]},
+ {en:"Polarization",tr:"Kutuplaşma",
+  defEn:"The pulling apart of a society or political scene into two hostile camps with little middle ground.",
+  defTr:"Bir toplumun ya da siyasi sahnenin, ortası neredeyse kalmadan iki düşman kampa ayrışması.",
+  forbEn:["divided","parties","extreme","society","two"],forbTr:["bölünme","partiler","aşırı","toplum","iki"]},
+ {en:"Geopolitics",tr:"Jeopolitik",
+  defEn:"The study of how geography, location and territory shape the power and strategy of states.",
+  defTr:"Coğrafya, konum ve toprağın devletlerin gücünü ve stratejisini nasıl şekillendirdiğinin incelenmesi.",
+  forbEn:["geography","power","territory","strategy","Mackinder"],forbTr:["coğrafya","güç","toprak","strateji","Mackinder"]},
+ {en:"Detente",tr:"Yumuşama",
+  defEn:"An easing of hostility between rival powers, marked by talks and reduced tension rather than friendship.",
+  defTr:"Rakip güçler arasındaki düşmanlığın, dostluktan çok görüşme ve azalan gerilimle gevşemesi.",
+  forbEn:["relaxation","tension","Cold War","USSR","easing"],forbTr:["gevşeme","gerilim","Soğuk Savaş","SSCB","azalma"]},
+ {en:"Ontological Security",tr:"Ontolojik Güvenlik",
+  defEn:"A state's need for a stable sense of self and continuity, so it guards its identity as much as its physical safety.",
+  defTr:"Bir devletin istikrarlı bir benlik ve süreklilik duygusuna duyduğu ihtiyaç; bedeni kadar kimliğini de koruması.",
+  forbEn:["identity","self","continuity","anxiety","routine"],forbTr:["kimlik","benlik","süreklilik","kaygı","rutin"]},
+ {en:"Westphalia",tr:"Vestfalya",
+  defEn:"The 1648 settlement often credited with founding the modern order of sovereign, territorial states.",
+  defTr:"Egemen ve toprağa dayalı modern devlet düzeninin kurucusu sayılan 1648 uzlaşması.",
+  forbEn:["1648","sovereignty","treaty","states","Europe"],forbTr:["1648","egemenlik","antlaşma","devletler","Avrupa"]},
+ {en:"Two-Level Game",tr:"İki Düzeyli Oyun",
+  defEn:"The idea that leaders bargain abroad and at home at once, since any deal must satisfy both tables.",
+  defTr:"Liderlerin aynı anda hem dışarıda hem evde pazarlık ettiği, çünkü her anlaşmanın iki masayı da tatmin etmesi gerektiği düşünce.",
+  forbEn:["Putnam","domestic","negotiation","ratification","table"],forbTr:["Putnam","iç","müzakere","onay","masa"]},
+ {en:"Spillover",tr:"Taşma",
+  defEn:"The process where cooperation in one sector creates pressure to integrate further sectors over time.",
+  defTr:"Bir alandaki işbirliğinin zamanla başka alanların da bütünleşmesi için baskı yaratması süreci.",
+  forbEn:["integration","Haas","sectors","Europe","functional"],forbTr:["bütünleşme","Haas","sektörler","Avrupa","işlevsel"]},
+ {en:"Securitization",tr:"Güvenlikleştirme",
+  defEn:"Framing an issue as an existential threat so that extraordinary, emergency measures become acceptable.",
+  defTr:"Bir konuyu varoluşsal tehdit olarak çerçeveleyerek olağanüstü ve acil önlemleri kabul edilebilir kılma hamlesi.",
+  forbEn:["Copenhagen","threat","speech","existential","Buzan"],forbTr:["Kopenhag","tehdit","söylem","varoluşsal","Buzan"]},
+ {en:"Bandwagoning",tr:"Yanına Geçme",
+  defEn:"Choosing to side with the stronger or threatening power instead of trying to balance against it.",
+  defTr:"Daha güçlü ya da tehdit eden tarafa karşı denge kurmak yerine onun yanında saf tutmayı seçme.",
+  forbEn:["weak","stronger","balance","threat","align"],forbTr:["zayıf","güçlü","denge","tehdit","saf tutma"]}
+];
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { const x=a.slice(); for(let i=x.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[x[i],x[j]]=[x[j],x[i]];} return x; };
+
+let lang = "tr";
+let mode = "tabu";
+let cfg = {time:60, goal:15};
+
+const ALPHA_TR=[..."ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ"];
+const ALPHA_EN=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+const alpha = ()=> lang==="tr" ? ALPHA_TR : ALPHA_EN;
+const UP = c => lang==="tr" ? c.toLocaleUpperCase("tr-TR") : c.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+const isL = ch => alpha().includes(UP(ch));
+const fld = d => lang==="tr" ? {term:d.tr,def:d.defTr,forb:d.forbTr} : {term:d.en,def:d.defEn,forb:d.forbEn};
+
+const HINTS = {
+  tabu:"Cihaz yalnızca anlatan kişide kalır. Hedef terimi kırmızı yasaklı kelimeleri kullanmadan anlat. Tabu = yasaklı kelime kaçtı, puan gider.",
+  asmaca:"Verilen tanımdan terimi bul, harf harf çöz. 6 ihlal hakkın var. Her yanlış harf bir ilişkili terimi açar. Klavyeden de yazabilirsin."
+};
+
+$("langSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  lang=b.dataset.lang;
+  [...$("langSeg").children].forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+});
+$("modePick").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  mode=b.dataset.mode;
+  [...$("modePick").children].forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+  $("tabuFields").classList.toggle("hidden",mode!=="tabu");
+  $("startBtn").textContent = mode==="tabu" ? "Brifingi Başlat" : "Dosyayı Aç";
+  $("setupHint").textContent = HINTS[mode];
+});
+$("setupHint").textContent = HINTS.tabu;
+
+function wireSeg(segId,key){
+  $(segId).addEventListener("click",e=>{
+    const btn=e.target.closest("button"); if(!btn) return;
+    [...$(segId).children].forEach(b=>b.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true"); cfg[key]=+btn.dataset[key];
+  });
+}
+wireSeg("timeSeg","time"); wireSeg("goalSeg","goal");
+
+$("startBtn").addEventListener("click",()=>{
+  $("setup").classList.add("hidden");
+  if(mode==="tabu"){ $("game").classList.remove("hidden"); startTabu(); }
+  else { $("solo").classList.remove("hidden"); startSolo(); }
+});
+
+/* ===== TABU ===== */
+let T=null;
+function startTabu(){
+  const n1=$("t1").value.trim()||"Takım 1", n2=$("t2").value.trim()||"Takım 2";
+  T={names:[n1,n2],scores:[0,0],turn:0,deck:shuffle(DECK),idx:0,timeLeft:cfg.time,timer:null,round:{c:0,t:0,p:0}};
+  $("nameA").textContent=n1; $("nameB").textContent=n2;
+  $("forbLabel").textContent = lang==="tr" ? "Yasaklı Terimler" : "Yasaklı (Forbidden)";
+  turnStart();
+}
+function turnStart(){
+  T.timeLeft=cfg.time; T.round={c:0,t:0,p:0};
+  scoreUI(); paintTeams(); cardTabu(); timeUI();
+  $("clock").classList.remove("warn");
+  clearInterval(T.timer); T.timer=setInterval(tick,1000);
+}
+function tick(){ T.timeLeft--; timeUI(); if(T.timeLeft<=10)$("clock").classList.add("warn"); if(T.timeLeft<=0){clearInterval(T.timer); endRound();} }
+function timeUI(){ const m=Math.floor(T.timeLeft/60), s=String(T.timeLeft%60).padStart(2,"0"); $("time").textContent=`${m}:${s}`; }
+function paintTeams(){ $("teamA").classList.toggle("active",T.turn===0); $("teamB").classList.toggle("active",T.turn===1); }
+function scoreUI(){ $("scoreA").textContent=T.scores[0]; $("scoreB").textContent=T.scores[1]; }
+function cardTabu(){
+  if(T.idx>=T.deck.length){T.deck=shuffle(DECK);T.idx=0;}
+  const f=fld(T.deck[T.idx++]);
+  $("caseNo").textContent="DOSYA NO. "+String(T.idx).padStart(4,"0");
+  $("term").textContent=f.term;
+  $("flist").innerHTML=f.forb.map(w=>`<li>${w}</li>`).join("");
+}
+function scoreTabu(d,k){
+  if(T.timeLeft<=0)return;
+  T.scores[T.turn]=Math.max(0,T.scores[T.turn]+d); T.round[k]++; scoreUI();
+  if(T.scores[T.turn]>=cfg.goal){clearInterval(T.timer);return winTabu();}
+  cardTabu();
+}
+$("correctBtn").addEventListener("click",()=>scoreTabu(+1,"c"));
+$("tabooBtn").addEventListener("click",()=>scoreTabu(-1,"t"));
+$("passBtn").addEventListener("click",()=>scoreTabu(0,"p"));
+function endRound(){ $("roundTeam").textContent=T.names[T.turn]; $("rCorrect").textContent=T.round.c; $("rTaboo").textContent=T.round.t; $("rPass").textContent=T.round.p; $("roundOverlay").classList.remove("hidden"); }
+$("nextBtn").addEventListener("click",()=>{ $("roundOverlay").classList.add("hidden"); T.turn=T.turn?0:1; turnStart(); });
+function winTabu(){ $("winTeam").textContent=T.names[T.turn]+" kazandı"; $("winScore").textContent=`${T.scores[0]} — ${T.scores[1]}`; $("winOverlay").classList.remove("hidden"); }
+$("againBtn").addEventListener("click",()=>{ $("winOverlay").classList.add("hidden"); $("game").classList.add("hidden"); $("setup").classList.remove("hidden"); });
+
+/* ===== ASMACA ===== */
+const MAX_MISS=6;
+let S=null;
+function startSolo(){
+  S={deck:shuffle(DECK),idx:0,solved:0};
+  $("solvedN").textContent="0";
+  $("defLabel").textContent = lang==="tr" ? "Tanım" : "Definition";
+  $("hintLabel").textContent = lang==="tr" ? "İlişkili Terimler · her ihlalde biri açılır" : "İlişkili Terimler (Related) · her ihlalde biri açılır";
+  buildKeyboard(); loadFile();
+}
+function buildKeyboard(){
+  $("keyboard").innerHTML="";
+  alpha().forEach(L=>{
+    const b=document.createElement("button");
+    b.className="key"; b.textContent=L; b.dataset.k=L;
+    b.addEventListener("click",()=>guess(L));
+    $("keyboard").appendChild(b);
+  });
+}
+function loadFile(){
+  if(S.idx>=S.deck.length){S.deck=shuffle(DECK);S.idx=0;}
+  const f=fld(S.deck[S.idx++]);
+  S.cur={term:f.term,forb:f.forb,guessed:new Set(),miss:0,over:false};
+  $("sCaseNo").textContent="DOSYA NO. "+String(S.idx).padStart(4,"0");
+  $("sDef").textContent=f.def;
+  $("resultline").textContent=""; $("resultline").className="resultline";
+  $("blanks").className="blanks";
+  $("skipBtn").textContent = lang==="tr" ? "Bu Dosyayı Geç" : "Bu Dosyayı Geç";
+  [...$("keyboard").children].forEach(k=>{k.className="key";k.disabled=false;});
+  renderPips(); renderBlanks(); renderHints();
+}
+function renderPips(){
+  $("pips").innerHTML="";
+  for(let i=0;i<MAX_MISS;i++){ const p=document.createElement("span"); p.className="pip"+(i<S.cur.miss?" hit":""); $("pips").appendChild(p); }
+}
+function renderBlanks(){
+  const words=S.cur.term.split(" ");
+  $("blanks").innerHTML=words.map(w=>{
+    const slots=[...w].map(ch=>{
+      const U=UP(ch);
+      if(!alpha().includes(U)) return `<span class="slot fixed">${U}</span>`;
+      const shown=S.cur.guessed.has(U)||S.cur.over;
+      const miss=S.cur.over&&!S.cur.guessed.has(U);
+      return `<span class="slot${miss?" miss":""}">${shown?U:""}</span>`;
+    }).join("");
+    return `<span class="word">${slots}</span>`;
+  }).join("");
+}
+function renderHints(){
+  $("hints").innerHTML=S.cur.forb.map((w,i)=>`<li class="${i<S.cur.miss?"shown":""}">${w}</li>`).join("");
+}
+function guess(L){
+  if(!S.cur||S.cur.over) return;
+  if(S.cur.guessed.has(L)) return;
+  S.cur.guessed.add(L);
+  const key=[...$("keyboard").children].find(k=>k.dataset.k===L);
+  const inWord=[...S.cur.term].some(ch=>alpha().includes(UP(ch))&&UP(ch)===L);
+  if(inWord){ if(key) key.classList.add("good"); }
+  else { if(key) key.classList.add("bad"); S.cur.miss++; renderPips(); renderHints(); }
+  if(key) key.disabled=true;
+  renderBlanks(); checkEnd();
+}
+function checkEnd(){
+  const won=[...S.cur.term].every(ch=>!alpha().includes(UP(ch))||S.cur.guessed.has(UP(ch)));
+  if(won){
+    S.cur.over=true; S.solved++; $("solvedN").textContent=S.solved;
+    $("resultline").textContent = lang==="tr" ? "Dosya çözüldü ✓" : "Çözüldü ✓";
+    $("resultline").className="resultline ok"; $("blanks").className="blanks win";
+    lockKeys(); $("skipBtn").textContent="Sıradaki Dosya";
+  } else if(S.cur.miss>=MAX_MISS){
+    S.cur.over=true;
+    $("resultline").textContent="İfşa oldu — "+S.cur.term;
+    $("resultline").className="resultline no"; $("blanks").className="blanks lose"; renderBlanks();
+    lockKeys(); $("skipBtn").textContent="Sıradaki Dosya";
+  }
+}
+function lockKeys(){ [...$("keyboard").children].forEach(k=>k.disabled=true); }
+$("skipBtn").addEventListener("click",()=>{ loadFile(); });
+$("quitBtn").addEventListener("click",()=>{ $("solo").classList.add("hidden"); $("setup").classList.remove("hidden"); });
+
+document.addEventListener("keydown",e=>{
+  if(!$("game").classList.contains("hidden")){
+    if($("roundOverlay").classList.contains("hidden")&&$("winOverlay").classList.contains("hidden")){
+      if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();scoreTabu(+1,"c");}
+      if(e.key==="ArrowDown"){e.preventDefault();scoreTabu(0,"p");}
+      if(e.key==="ArrowLeft"){e.preventDefault();scoreTabu(-1,"t");}
+    }
+    return;
+  }
+  if(!$("solo").classList.contains("hidden")&&S){
+    if(S.cur&&S.cur.over&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); loadFile(); return; }
+    const L=UP(e.key);
+    if(L.length===1&&alpha().includes(L)) guess(L);
+  }
+});
+</script>
+</body>
+</html>
